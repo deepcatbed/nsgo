@@ -1,0 +1,35 @@
+name: tmp save dialog repro
+on:
+  push:
+    branches: [tmp/save-dialog-repro]
+permissions:
+  contents: read
+jobs:
+  repro:
+    strategy:
+      fail-fast: false
+      matrix:
+        vm: [1, 2, 3, 4]
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go
+      - name: Warm the test build
+        run: go tool nsgo test -run '^TestUIAPropertyChangedEvents$' ./internal/platform/windows
+      - name: Repeat it under compile load
+        shell: pwsh
+        run: |
+          $load = 1..3 | ForEach-Object { Start-Process -PassThru -NoNewWindow go -ArgumentList 'build','-a','-o','NUL','./...' -RedirectStandardOutput "load$_.out" -RedirectStandardError "load$_.err" }
+          Start-Sleep -Seconds 10
+          $fail = 0
+          for ($i = 1; $i -le 10; $i++) {
+            Write-Host "=== load run $i"
+            go tool nsgo test -v -run '^TestSaveDialogStartsInFolder$' ./internal/platform/windows -- -count=1
+            if ($LASTEXITCODE -ne 0) { $fail++ }
+          }
+          $load | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+          Write-Host "load failures: $fail of 10"
+          exit 0

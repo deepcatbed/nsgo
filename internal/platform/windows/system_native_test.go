@@ -581,6 +581,7 @@ func TestSaveDialogStartsInFolder(t *testing.T) {
 			t.Fatalf("the native dialog did not submit %q for preflight\n%s", want, dialogDiagnostics(hwnd))
 		}
 	}
+	t.Logf("%s first OK posted", time.Now().Format("15:04:05.000"))
 	postMessageW.Call(dlg, wmCommand, idOK, 0)
 	chosen(refused)
 	if _, err := os.Stat(refused); !os.IsNotExist(err) {
@@ -746,6 +747,7 @@ func dialogDiagnostics(hwnd uintptr) string {
 	const smtoAbortIfHung = 0x2
 	answered, _, _ := sendMessageTimeoutW.Call(hwnd, 0, 0, 0, smtoAbortIfHung, 2000, uintptr(unsafe.Pointer(&result)))
 	fmt.Fprintf(&b, "the owner's thread answers: %v\n", answered != 0)
+	fmt.Fprintf(&b, "%s now; OnFileOk calls: %q\n", time.Now().Format("15:04:05.000"), debugFileOK)
 	foreground, _, _ := getForegroundWindow.Call()
 	fmt.Fprintf(&b, "foreground window %#x %q, owner %#x\n", foreground, windowText(foreground), hwnd)
 	pid := uint32(os.Getpid())

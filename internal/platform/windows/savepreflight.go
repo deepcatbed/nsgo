@@ -3,6 +3,8 @@
 package windows
 
 import (
+	"fmt"
+	"time"
 	"unsafe"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -44,6 +46,7 @@ func (p *saveDialogPreflight) fileOK(dialog *comObject) uintptr {
 		return sFalse
 	}
 	path, err := saveDialogPath(dialog)
+	debugFileOK = append(debugFileOK, fmt.Sprintf("%s OnFileOk path %q err %v approved %q pending %v", time.Now().Format("15:04:05.000"), path, err, p.approved, p.pending))
 	if p.approved != "" {
 		if err == nil && path == p.approved {
 			return sOK
@@ -146,3 +149,6 @@ func saveDialogEdit(dialog *comObject) (folderPath, name string) {
 	}
 	return folderPath, name
 }
+
+// debugFileOK records OnFileOk calls. DIAG: temporary.
+var debugFileOK []string
